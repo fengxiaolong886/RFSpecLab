@@ -1,5 +1,7 @@
 # RF SpecLab
 
+[在线体验](https://fengxiaolong886.github.io/RFSpecLab/)
+
 双击 Start_RF_SpecLab.cmd，浏览器会打开本地入口。标准阅读服务随控制台运行。关闭控制台可停止服务，StrictDoc 静态映射与射频实验仍可阅读。
 
 主页包含 3GPP 标准阅读与搜索、对应的 ETSI 官方 PDF、独立的 ETSI EN 301 908-18 条款入口、StrictDoc 的 ACLR 映射与追溯矩阵，以及 TC21、NTC21 和 ACLR 交互样例，以及 OBUE 和杂散限值查询。发射限值页面支持 FSW 频谱模式 RMS 单迹线 ASCII 和三列 CSV，导入后同时对照 OBUE 和适用的杂散限值。Band 1／n1 的 OBUE 支持 Option 1／2 和 RF 上、下边界切换。ACLR 变更复核条目链接到 3GPP CR 1105。

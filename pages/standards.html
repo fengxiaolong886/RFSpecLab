@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RF SpecLab · 标准检索</title><style>body{font:1rem/1.6 system-ui;max-width:52rem;margin:3rem auto;padding:1rem;color:#173347}input{width:100%;padding:.65rem;font:inherit}li{margin:.85rem 0}a{color:#075b83}[hidden]{display:none}</style>
+<a href="./">返回 RF SpecLab</a><h1>标准与条款检索</h1><p>检索公开展示整理的项目条款，点击查看官方规范或条款映射。</p>
+<label>编号、条款、版本或关键词<input id="search" type="search" placeholder="例如 37.141 6.6.4.4"></label><p id="status" aria-live="polite"></p>
+<ul>
+<li><a href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137104/18.09.00_60/ts_137104v180900p.pdf#page=83">TS 37.104 V18.9.0 §6.6.4 ACLR 最低要求</a></li>
+<li><a href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137104/18.09.00_60/ts_137104v180900p.pdf#page=66">TS 37.104 V18.9.0 §6.6.2.1 OBUE 测量带宽和限值</a></li>
+<li><a href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137104/18.09.00_60/ts_137104v180900p.pdf#page=44">TS 37.104 V18.9.0 §6.6.1.1 杂散发射</a></li>
+<li><a href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/18.09.00_60/ts_137141v180900p.pdf#page=180">TS 37.141 V18.9.0 §6.6.4.4 ACLR 测试方法</a></li>
+<li><a href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/18.09.00_60/ts_137141v180900p.pdf#page=182">TS 37.141 V18.9.0 §6.6.4.5.1 E-UTRA ACLR 测试判据</a></li>
+<li><a href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/18.09.00_60/ts_137141v180900p.pdf#page=184">TS 37.141 V18.9.0 §6.6.4.5.6 NR 基站 ACLR 测试判据</a></li>
+<li><a href="https://www.etsi.org/deliver/etsi_en/301900_301999/30190818/17.01.01_60/en_30190818v170101p.pdf#page=44">ETSI EN 301 908-18 V17.1.1 §4.2.3 ACLR</a></li>
+<li><a href="version-review/">TS 37.141 V18.8.0 → V18.9.0 → V18.10.0 ACLR 版本复核</a></li>
+<li><a href="work/strictdoc/export/html/traceability_matrix.html">ACLR StrictDoc 追溯矩阵</a></li>
+</ul><script>
+const field=document.querySelector('#search');
+const rows=[...document.querySelectorAll('li')];
+field.value=new URLSearchParams(location.search).get('query')??'';
+function apply(){
+  const terms=field.value.toLowerCase().trim().split(/\s+/);
+  rows.forEach(row=>row.hidden=!terms.every(term=>row.textContent.toLowerCase().includes(term)));
+  document.querySelector('#status').textContent=rows.filter(row=>!row.hidden).length+' 条匹配';
+}
+field.addEventListener('input',apply);apply();
+</script></html>

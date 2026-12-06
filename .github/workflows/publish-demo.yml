@@ -13,13 +13,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install strictdoc==0.32.1
       - run: |
-          node rf-lab/rf.test.cjs
-          node rf-lab/obue.test.cjs
-          mkdir _site
-          cp rf-lab/index.html rf-lab/obue.html _site/
-          cp pages/index.html _site/index.html
-          cp rf-lab/index.html _site/aclr.html
+          node --test rf-lab/*.test.cjs version-review/review.test.cjs
+          mkdir -p _site/rf-lab _site/version-review
+          cp rf-lab/*.html _site/rf-lab/
+          cp pages/standards.html _site/standards.html
+          cp pages/version-review.html _site/version-review/index.html
+          strictdoc export spec-bridge --formats html --output-dir _site/work/strictdoc/export --no-parallelization
+          node pages/build-index.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

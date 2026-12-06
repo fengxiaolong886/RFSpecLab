@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RF SpecLab · 载波布局与 ACLR</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink:#162b36; --muted:#48606c; --line:#d9e3e6; --paper:#eef3f4; --surface:#fff;
+  --nr:#145c78; --lte:#116851; --accent:#17634f; --selection:#e0f0e9;
+}
+* {box-sizing:border-box}
+body {margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+.masthead {background:var(--surface);border-bottom:1px solid var(--line)}
+.masthead-inner,main {width:min(1100px,100% - 40px);margin-inline:auto}
+.masthead-inner {min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+h1,h2,h3,p {margin:0}
+h1 {font-size:21px;line-height:1.25;font-weight:750;letter-spacing:-.35px}
+h2 {font-size:clamp(23px,3vw,30px);line-height:1.3;font-weight:720}
+h3 {font-size:15px}
+.workspace-nav {display:flex;flex-wrap:wrap;gap:4px}
+.workspace-nav a {padding:7px 10px;border-radius:5px;text-decoration:none;color:var(--muted);font-size:14px;font-weight:600}
+.workspace-nav a:hover {background:var(--paper);color:var(--ink)}
+.workspace-nav a[aria-current] {background:var(--selection);color:var(--accent)}
+main {padding-block:24px 40px}
+main > section {min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:clamp(18px,3vw,32px);scroll-margin-top:120px}
+main > section > h2 + p {margin:5px 0 0;color:var(--muted);font-size:14px}
+.controls {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px 14px;margin:14px 0}
+.point-controls {margin-top:16px;padding:14px;background:#f5f8f8;border:1px solid var(--line);border-radius:8px}
+.point-controls .controls {margin:0 0 8px}
+.eutra-point-controls .controls {grid-template-columns:minmax(185px,1.7fr) repeat(4,minmax(0,1fr))}
+.rule-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+.rule-columns .rule {margin:0;background:#f6f8f9;border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+label {display:block;font-weight:650;font-size:13px;min-width:0}
+[hidden] {display:none}
+select,input {width:100%;min-height:36px;font:inherit;font-weight:500;color:var(--ink);background:var(--surface);margin-top:4px;padding:6px 8px;border:1px solid #9fb1b9;border-radius:5px}
+input {font-variant-numeric:tabular-nums}
+:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.plot {margin:19px 0 10px}
+.track {height:75px;position:relative;border:1px solid #7b909e;background:repeating-linear-gradient(135deg,#f4f8fa,#f4f8fa 7px,#e1ebef 7px,#e1ebef 8px)}
+.carrier {position:absolute;top:0;height:100%;background:var(--nr);border:1px solid white;color:#fff;display:grid;place-items:center;text-align:center;line-height:1.25;font-size:clamp(10px,2vw,14px);font-weight:700}
+.carrier.lte {background:var(--lte)}
+.gap {position:absolute;top:0;height:100%;display:grid;place-items:center;color:var(--muted);text-align:center;font-size:12px}
+.axis {display:flex;justify-content:space-between;font:13px/1.6 Consolas,monospace;padding:4px 0}
+table {width:100%;border-collapse:collapse;text-align:left;margin:10px 0 14px;font-variant-numeric:tabular-nums}
+th,td {border-bottom:1px solid var(--line);padding:5px 4px}
+th {color:var(--muted);font-size:13px}
+a {color:#075b83;text-underline-offset:3px}
+.sources,.quiet {color:var(--muted);font-size:13px}
+.sources {margin-top:6px}
+.rule {border-top:1px solid var(--line);padding-top:13px;margin-top:14px}
+.interpretation {margin-top:20px}
+.interpretation > p {margin-top:4px}
+.limit-value {font-size:17px;font-weight:700;margin-top:7px;font-variant-numeric:tabular-nums}
+.explanation {margin-top:18px}
+.explanation ol {margin:8px 0 0;padding-left:22px}
+.explanation li + li {margin-top:5px}
+.standard-difference {margin-top:9px;font-size:14px;color:var(--muted)}
+.source-notes .sources {margin-block:7px}
+.source-excerpt {margin:10px 0;padding:8px 12px;border-left:3px solid var(--line);background:#f6f8f9;color:var(--ink)}
+.source-excerpt span {display:block;margin-top:3px;color:var(--muted)}
+.source-row-table caption {text-align:left;color:var(--ink);font-weight:650}
+.source-row-table th,.source-row-table td {vertical-align:top;overflow-wrap:anywhere}
+.rule output + p {font-size:13px;color:var(--muted)}
+.result {display:block;margin:9px 0 4px;font-weight:700}
+.result[data-state] {background:#e8eff1;color:#405761;padding:5px 8px;border-radius:4px;font-size:13px}
+.result[data-state="pass"] {background:#dff0e8;color:#166047}
+.result[data-state="fail"] {background:#f8e7e3;color:#8c3528}
+details {margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+summary {cursor:pointer;font-weight:650;color:var(--accent)}
+details p {margin:8px 0}
+.form-note {margin-top:15px}
+@media(max-width:850px) {
+  .eutra-point-controls .controls {grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+}
+@media(max-width:550px) {
+  .masthead-inner,main {width:calc(100% - 24px)}
+  .masthead-inner {padding-block:12px;gap:7px}
+  main {padding-block:14px 24px}
+  .workspace-nav a {padding:5px 7px;font-size:13px}
+  .point-controls .controls {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .eutra-point-controls .controls > :first-child {grid-column:1/-1}
+  .rule-columns {grid-template-columns:1fr}
+  th,td {font-size:12px}
+}
+</style>
+</head>
+<body>
+<header class="masthead">
+<div class="masthead-inner">
+<h1>RF SpecLab</h1>
+<nav class="workspace-nav" aria-label="射频工作台">
+<a href="#layout">载波布局</a>
+<a href="#eutra-aclr">E-UTRA ACLR</a>
+<a href="#nr-aclr">NR ACLR</a>
+<a href="#demo-aclr">内部判定样例</a>
+</nav>
+</div>
+</header>
+<main>
+<section id="layout" aria-labelledby="tc-title">
+<h2 id="tc-title">TC21 连续载波布局</h2>
+<p>Band 1 / n1 下行 · CS16 · NR + E-UTRA · 5 MHz 载波 · 无 NB-IoT</p>
+<div class="controls">
+<label for="layout-mode">配置类型<select id="layout-mode">
+<option value="tc21">TC21 连续</option><option value="ntc21">NTC21 非连续</option>
+</select></label>
+<label for="bandwidth">声明的最大 RF 带宽<select id="bandwidth">
+<option value="10">10 MHz</option><option value="15">15 MHz</option><option value="20" selected>20 MHz</option><option value="25">25 MHz</option><option value="30">30 MHz</option>
+</select></label>
+<label for="cap">声明的载波数上限<select id="cap">
+<option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option>
+</select></label>
+<label for="ntc-total" class="ntc-control" hidden>额定总功率 (W)<input id="ntc-total" type="number" min="0" step="any" value="40"></label>
+<label for="ntc-carrier" class="ntc-control" hidden>单载波功率上限 (W)<input id="ntc-carrier" type="number" min="0" step="any" value="20"></label>
+</div>
+<div class="plot" aria-hidden="true"><div class="track" id="track"></div><div class="axis"><span>2110 MHz</span><span id="end"></span></div></div>
+<p id="layout-status" aria-live="polite"></p>
+<table><thead><tr><th scope="col">加入顺序</th><th scope="col">制式</th><th scope="col">中心频率 (MHz)</th><th scope="col">信道边界 (MHz)</th><th scope="col" class="ntc-control" hidden>功率 (W)</th></tr></thead><tbody id="carriers"></tbody></table>
+<p class="quiet" id="tc-notes">假设 RF 下边界为 2110 MHz。外侧载波中心距边界 2.5 MHz，同制式和跨制式的名义中心间距均为 5 MHz，中心落在本样例采用的 100 kHz 栅格上。图中矩形表示名义信道带宽。功率配置另见 §4.8.21.2。</p>
+<p class="quiet" id="ntc-notes" hidden>假设两种制式的 5 MHz 是达到额定载波功率的最窄带宽，且单载波上限相同。先放低端 NR 和高端 E-UTRA，需要更多功率时依次向间隙内追加 E-UTRA、NR。本样例用 5 MHz 步长保留间隙，并按 §4.8.22.2 等功率分配。</p>
+<p class="sources"><a id="layout-source" href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/18.09.00_60/ts_137141v180900p.pdf#page=68">TS 37.141 V18.9.0 §4.8.21</a> · §4.4.1 / §4.5.1–2 · <a href="https://www.etsi.org/deliver/etsi_ts/138100_138199/138104/18.05.00_60/ts_138104v180500p.pdf#page=53">n1 100 kHz 栅格</a></p>
+</section>
+<section id="demo-aclr" aria-labelledby="aclr-title">
+<h2 id="aclr-title">内外部 ACLR 判定样例</h2>
+<p>用固定示例理解两套判据。5 MHz E-UTRA 配对频谱低侧第一邻道，示例 ACLR 为 <strong>45 dB</strong>。</p>
+<div class="rule">
+<h3>外部相对测试判据 · &gt; 44.2 dB</h3>
+<output id="external-result" class="result" aria-live="polite"></output>
+<p class="sources"><a href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/18.09.00_60/ts_137141v180900p.pdf#page=182">TS 37.141 V18.9.0 表 6.6.4.5.1-1，注 1</a></p>
+</div>
+<div class="rule">
+<h3>虚构内部相对判据 · ≥ 46.0 dB</h3>
+<output id="internal-result" class="result" aria-live="polite"></output>
+<p class="sources">DEMO-RF 0.1-demo §1 · INT-ACLR-001</p>
+</div>
+<p class="quiet form-note">示例假定已确认同带宽 E-UTRA 邻道、RF 下边界外 0.5 × BWChannel、BWConfig 方形滤波器及 §6.6.4.4 测量条件。这里展示相对 ACLR 分支的差异。</p>
+</section>
+<section id="eutra-aclr" aria-labelledby="eutra-title">
+<h2 id="eutra-title">E-UTRA ACLR 标准解读</h2>
+<p>RF 带宽外侧邻道</p>
+<div class="point-controls eutra-point-controls">
+<div class="controls">
+<label for="eutra-mode">频谱与假设邻道<select id="eutra-mode">
+<option value="paired-eutra">成对 · 同带宽 E-UTRA</option><option value="unpaired-eutra">非成对同步 · 同带宽 E-UTRA</option><option value="paired-rrc">成对 · 3.84 Mcps UTRA</option>
+</select></label>
+<label for="eutra-bandwidth">外侧载波信道带宽<select id="eutra-bandwidth"><option value="1.4">1.4 MHz</option><option value="3">3 MHz</option><option value="5" selected>5 MHz</option><option value="10">10 MHz</option><option value="15">15 MHz</option><option value="20">20 MHz</option></select></label>
+<label for="eutra-side">RF 带宽边界<select id="eutra-side"><option value="lower">低侧</option><option value="upper">高侧</option></select></label>
+<label for="eutra-order">邻道<select id="eutra-order"><option value="1">第一邻道</option><option value="2">第二邻道</option></select></label>
+<label for="eutra-class">基站类别<select id="eutra-class"><option value="A">Wide Area A</option><option value="B">Wide Area B</option><option value="MR">Medium Range</option><option value="LA">Local Area</option></select></label>
+</div>
+<p id="eutra-point" class="quiet"></p>
+
+</div>
+<div class="interpretation">
+<h3>适用限值</h3>
+<p class="quiet">每份标准都取较宽松的分支。满足相对 ACLR 或邻道绝对功率任一限值，即满足该测点的限值要求。</p>
+<div class="rule-columns">
+<div class="rule">
+<h3>3GPP TS 37.141 V18.9.0</h3>
+<p id="eutra-ts-thresholds" class="limit-value"></p>
+</div>
+<div class="rule">
+<h3>ETSI EN 301 908-18 V17.1.1</h3>
+<p id="eutra-en-thresholds" class="limit-value"></p>
+</div>
+</div>
+<p id="eutra-difference" class="standard-difference"></p>
+</div>
+<div class="explanation">
+<h3>怎么测</h3>
+<ol>
+<li id="eutra-frequency-explanation"></li>
+<li id="eutra-filter-explanation"></li>
+<li>在发射开启时，从同一天线口分别取两处滤波后的平均功率。相对 ACLR 等于发射信道功率减去邻道功率（两者以 dBm 表示）。绝对分支看邻道功率密度，单位是 dBm/MHz。</li>
+</ol>
+</div>
+<details class="quiet">
+<summary>FSW 仪器设置</summary>
+<p>在基站天线口使用真 RMS 电压或真平均功率检测，按各自方法选择测试配置和发射功率。BWConfig 取同侧最外侧 E-UTRA 载波的资源块数，每个下行资源块为 180 kHz。<a href="https://www.etsi.org/deliver/etsi_TS/136100_136199/136104/18.05.00_60/ts_136104v180500p.pdf#page=26">TS 36.104 表 5.6-1</a> · <a href="https://www.etsi.org/deliver/etsi_ts/136200_136299/136211/18.00.02_60/ts_136211v180002p.pdf#page=98">TS 36.211 §6.2.3</a></p>
+<p>在 FSW 的 Channel Power ACLR 中选择 Multi-Standard Radio，相对结果以同侧最外侧发射载波为参考。FSW 的 Rel 用 dBc 表示邻道功率相对发射功率的差值，标准 ACLR 的符号方向相反。查看绝对限值时，使用 dBm/MHz。<a href="https://scdn.rohde-schwarz.com/ur/pws/dl_downloads/pdm/cl_manuals/user_manual/1173_9411_01/FSW_UserManual_en_57.pdf#page=198">FSW MSR ACLR 设置</a> · <a href="https://scdn.rohde-schwarz.com/ur/pws/dl_downloads/pdm/cl_manuals/user_manual/1173_9411_01/FSW_UserManual_en_57.pdf#page=173">结果单位</a></p>
+<p id="eutra-rrc-note" hidden>UTRA 邻道的 FSW 带宽设为 3.84 MHz，并启用 RRC 加权，滚降系数 α = 0.22。E-UTRA 发射信道按各自 BWConfig 使用方形滤波。<a href="https://www.etsi.org/deliver/etsi_ts/125100_125199/125104/17.00.00_60/ts_125104v170000p.pdf">TS 25.104 §6.8.1</a></p>
+<div class="controls">
+<label for="eutra-edge">所选 RF 边界 (MHz)<input id="eutra-edge" type="number" step="any" value="2110"></label>
+<label for="eutra-tx">同侧最外侧 E-UTRA 载波中心 (MHz)<input id="eutra-tx" type="number" step="any" value="2112.5"></label>
+</div>
+<output id="eutra-fsw-spacing" for="eutra-edge eutra-tx" class="result" aria-live="polite"></output>
+<p>FSW 的 Adjacent Channel Spacing 以同侧最外侧发射载波中心为参考。第一邻道用 Adj，第二邻道用 Alt1。<a href="https://scdn.rohde-schwarz.com/ur/pws/dl_downloads/pdm/cl_manuals/user_manual/1173_9411_01/FSW_UserManual_en_57.pdf#page=189">FSW 邻道间距定义</a></p>
+</details>
+
+<details class="quiet source-notes">
+<summary>原文对照</summary>
+<blockquote class="source-excerpt"><q lang="en">the ACLR shall be higher than the value specified in</q><span>原文短摘。相对 ACLR 必须高于表列数值，等于门槛时不满足这一分支。</span></blockquote>
+<table class="source-row-table">
+<caption>当前测点的表项</caption>
+<thead><tr><th scope="col">参数</th><th scope="col">原表符号或数值</th><th scope="col">当前场景</th></tr></thead>
+<tbody id="eutra-source-rows"></tbody>
+</table>
+<p class="sources">3GPP · <a href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/18.09.00_60/ts_137141v180900p.pdf#page=180">§6.6.4.4 测量方法</a> · <a id="eutra-ts-table" href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/18.09.00_60/ts_137141v180900p.pdf#page=182">表 6.6.4.5.1-1</a></p>
+<p class="sources">ETSI EN · <a href="https://www.etsi.org/deliver/etsi_en/301900_301999/30190818/17.01.01_60/en_30190818v170101p.pdf#page=70">§5.3.2 测量方法</a> · <a href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/17.14.00_60/ts_137141v171400p.pdf">方法引用 V17.14.0</a> · <a id="eutra-en-table" href="https://www.etsi.org/deliver/etsi_en/301900_301999/30190818/17.01.01_60/en_30190818v170101p.pdf#page=45">表 4.2.3.2.1-1</a></p>
+<p id="eutra-unpaired-note" class="sources" hidden>V18.9.0 的非成对同步表保留同带宽 E-UTRA 方形滤波。旧版中的 UTRA RRC 条目已从该表移除。<a href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/18.08.00_60/ts_137141v180800p.pdf#page=184">V18.8.0 原表</a> · <a href="https://www.3gpp.org/ftp/tsg_ran/WG4_Radio/TSGR4_118/Docs/R4-2600610.zip">CR 1105</a></p>
+<p>EN §5.3.2.0 指向 §4.2.3.2，§5.3.2.3 指向其中的间隙 CACLR 条款。这里的结果范围为 §4.2.3.2.1 的外侧单测点限值。</p>
+</details>
+</section>
+<section id="nr-aclr" aria-labelledby="nr-title">
+<h2 id="nr-title">NR ACLR 标准解读</h2>
+<p>Band 1／n1 · 15 kHz SCS · RF 带宽外侧</p>
+<div class="point-controls">
+<div class="controls">
+<label for="nr-bandwidth">NR 载波信道带宽<select id="nr-bandwidth"><option value="5">5 MHz</option><option value="10">10 MHz</option><option value="15">15 MHz</option><option value="20">20 MHz</option></select></label>
+<label for="nr-neighbor">假设邻道<select id="nr-neighbor"><option value="nr">同带宽 NR</option><option value="eutra">5 MHz E-UTRA</option></select></label>
+<label for="nr-point">邻道测量点<select id="nr-point"><option value="1">第一邻道</option><option value="2">第二邻道</option></select></label>
+<label for="nr-class">基站类别<select id="nr-class"><option value="A">Wide Area A</option><option value="B" selected>Wide Area B</option><option value="MR">Medium Range</option><option value="LA">Local Area</option></select></label>
+</div>
+<p class="quiet" id="nr-point-details"></p>
+</div>
+<div class="interpretation">
+<h3>适用限值</h3>
+<p class="quiet">每份标准都取较宽松的分支。满足相对 ACLR 或邻道绝对功率任一限值，即满足该测点的限值要求。</p>
+<div class="rule-columns">
+<div class="rule">
+<h3>3GPP TS 37.141 V18.9.0</h3>
+<p id="nr-ts-thresholds" class="limit-value"></p>
+</div>
+<div class="rule">
+<h3>ETSI EN 301 908-18 V17.1.1</h3>
+<p id="nr-en-thresholds" class="limit-value"></p>
+</div>
+</div>
+<p id="nr-difference" class="standard-difference"></p>
+</div>
+<div class="explanation">
+<h3>怎么测</h3>
+<ol>
+<li id="nr-frequency-explanation"></li>
+<li id="nr-filter-explanation"></li>
+<li>在发射开启时，从同一天线口分别取两处滤波后的平均功率。相对 ACLR 等于发射信道功率减去邻道功率（两者以 dBm 表示）。绝对分支看邻道功率密度，单位是 dBm/MHz。</li>
+</ol>
+</div>
+<details class="quiet">
+<summary>FSW 邻道频率</summary>
+<div class="controls">
+<label for="nr-side">RF 带宽边界<select id="nr-side"><option value="lower">低侧</option><option value="upper">高侧</option></select></label>
+<label for="nr-carrier-center">同侧最外侧 NR 载波中心 (MHz)<input id="nr-carrier-center" type="number" step="any"></label>
+</div>
+<output id="nr-neighbor-center" class="result" aria-live="polite"></output>
+<p>FSW 的邻道间距以同侧最外侧发射载波中心为起点。按所示方形滤波带宽设置测量通道。<a href="https://scdn.rohde-schwarz.com/ur/pws/dl_downloads/pdm/cl_manuals/user_manual/1173_9411_01/FSW_UserManual_en_57.pdf#page=189">FSW 邻道设置</a> · <a href="https://www.etsi.org/deliver/etsi_ts/138100_138199/138104/18.05.00_60/ts_138104v180500p.pdf#page=39">NR 资源块配置</a></p>
+</details>
+
+<details class="quiet source-notes">
+<summary>原文对照</summary>
+<blockquote class="source-excerpt"><q lang="en">the ACLR shall be higher than the value specified in</q><span>原文短摘。相对 ACLR 必须高于表列数值，等于门槛时不满足这一分支。</span></blockquote>
+<blockquote id="nr-source-note" class="source-excerpt"><q lang="en">With SCS that provides largest transmission bandwidth configuration</q><span>同带宽 NR 邻道选择能提供最大传输带宽配置的子载波间隔。</span></blockquote>
+<table class="source-row-table">
+<caption>当前测点的表项</caption>
+<thead><tr><th scope="col">参数</th><th scope="col">原表符号或数值</th><th scope="col">当前场景</th></tr></thead>
+<tbody id="nr-source-rows"></tbody>
+</table>
+<p class="sources">3GPP · <a href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/18.09.00_60/ts_137141v180900p.pdf#page=180">测量方法</a> · <a href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/18.09.00_60/ts_137141v180900p.pdf#page=186">表 6.6.4.5.6-1／-2</a></p>
+<p class="sources">ETSI EN · <a href="https://www.etsi.org/deliver/etsi_en/301900_301999/30190818/17.01.01_60/en_30190818v170101p.pdf#page=70">测量方法</a> · <a href="https://www.etsi.org/deliver/etsi_en/301900_301999/30190818/17.01.01_60/en_30190818v170101p.pdf#page=48">表 4.2.3.2.6-1／-2</a></p>
+</details>
+</section>
+</main>
+<script id="rf-rules">
+const channelWidth = 5;
+
+function checkLayoutInputs(bandwidth, cap) {
+  if (![10, 15, 20, 25, 30].includes(bandwidth) || !Number.isInteger(cap) || cap < 2 || cap > 6) {
+    throw new RangeError("超出本样例的输入范围");
+  }
+}
+
+function placeCarriers(bandwidth, count, nonContiguous = false) {
+  const start = 2110;
+  const end = start + bandwidth;
+  const carriers = Array.from({length: count}, (_, index) => {
+    const lowSide = index % 2 === 0;
+    const isNr = nonContiguous && index >= 2 ? !lowSide : lowSide;
+    const offset = (Math.floor(index / 2) + 0.5) * channelWidth;
+    const center = lowSide ? start + offset : end - offset;
+    return {
+      order: index + 1,
+      rat: isNr ? "NR" : "E-UTRA",
+      center,
+      lower: center - channelWidth / 2,
+      upper: center + channelWidth / 2,
+    };
+  }).sort((a, b) => a.center - b.center);
+  return {start, end, carriers, remaining: bandwidth - count * channelWidth};
+}
+
+function layout(bandwidth, cap) {
+  checkLayoutInputs(bandwidth, cap);
+  return placeCarriers(bandwidth, Math.min(cap, bandwidth / channelWidth));
+}
+
+function layoutNtc(bandwidth, cap, totalPower, maxCarrierPower) {
+  checkLayoutInputs(bandwidth, cap);
+  if (bandwidth < 15 || ![totalPower, maxCarrierPower].every(value => Number.isFinite(value) && value > 0)) {
+    throw new RangeError("NTC21 需要至少 15 MHz RF 带宽和正的功率输入");
+  }
+  const capacity = Math.min(cap, bandwidth / channelWidth - 1);
+  const meetsPower = count => totalPower <= count * maxCarrierPower * (1 + Number.EPSILON);
+  let count = 2;
+  while (count < capacity && !meetsPower(count)) count++;
+  const result = placeCarriers(bandwidth, count, true);
+  const gapLower = result.start + Math.ceil(count / 2) * channelWidth;
+  return {...result, gapLower, powerPerCarrier: meetsPower(count) ? totalPower / count : null,
+    availablePower: count * maxCarrierPower};
+}
+
+function evaluate(value, method, rule) {
+  const reading = String(value ?? "").trim();
+  if (!/^[+-]?(?:\d*\.?\d+)(?:e[+-]?\d+)?$/i.test(reading) || !Number.isFinite(Number(reading))) {
+    return {status: "missing", label: "无法判定 · 请输入有效的 ACLR 值"};
+  }
+  if (method === "mismatch") {
+    return {status: "incompatible", label: "无法判定 · 测量条件不匹配"};
+  }
+  if (method !== "matched") {
+    return {status: "missing", label: "无法判定 · 测量条件待核对"};
+  }
+  const passes = rule === "external" ? Number(reading) > 44.2 : Number(reading) >= 46;
+  return {status: passes ? "pass" : "fail", label: passes ? "通过 · 相对判据" : "未通过 · 相对判据"};
+}
+const outerAclrRules = {
+  ts: {relative: 44.2, absolute: {A: -13, B: -15, MR: -25, LA: -32}},
+  en: {relative: 44.2, absolute: {A: -15, B: -15, MR: -25, LA: -32}},
+};
+
+const eutraResourceBlocks = {1.4: 6, 3: 15, 5: 25, 10: 50, 15: 75, 20: 100};
+
+function eutraMeasurementPoint(bandwidth, side, order, edge, tx, mode = "paired-eutra") {
+  const direction = side === "upper" ? 1 : -1;
+  const rrc = mode === "paired-rrc";
+  const edgeOffset = rrc ? [2.5, 7.5][order - 1] : (order - 0.5) * bandwidth;
+  const neighbor = edge + direction * edgeOffset;
+  const spacing = direction * (edge - tx) >= 0 ? Math.abs(neighbor - tx) : NaN;
+  const txFilterMHz = eutraResourceBlocks[bandwidth] * 180 / 1000;
+  return {
+    edgeOffset, neighbor, spacing, txFilterMHz, rrc,
+    filterMHz: rrc ? 3.84 : txFilterMHz,
+    table: mode === "unpaired-eutra" ? 2 : 1,
+  };
+}
+
+function outerAclrLimits(category, source) {
+  const rule = outerAclrRules[source];
+  return {relativeLimit: rule.relative, absoluteLimit: rule.absolute[category]};
+}
+
+const n1ResourceBlocks15kHz = {5: 25, 10: 52, 15: 79, 20: 106};
+
+function nrMeasurementPoint(bandwidth, order, neighborRat) {
+  const txFilterMHz = n1ResourceBlocks15kHz[bandwidth] * 180 / 1000;
+  return neighborRat === "eutra"
+    ? {offset: bandwidth / 2 + (order === 1 ? 2.5 : 7.5), filterMHz: 4.5, txFilterMHz}
+    : {offset: bandwidth * order, filterMHz: txFilterMHz, txFilterMHz};
+}
+</script>
+<script>
+const $ = id => document.getElementById(id);
+function renderLayout() {
+  const isNtc = $("layout-mode").value === "ntc21";
+  const bandwidth = $("bandwidth");
+  bandwidth.options[0].disabled = isNtc;
+  if (isNtc && bandwidth.value === "10") bandwidth.value = "15";
+  for (const element of document.querySelectorAll(".ntc-control")) element.hidden = !isNtc;
+  $("tc-notes").hidden = isNtc;
+  $("ntc-notes").hidden = !isNtc;
+  $("tc-title").textContent = isNtc ? "NTC21 非连续载波布局" : "TC21 连续载波布局";
+  const source = $("layout-source");
+  source.hash = isNtc ? "page=71" : "page=68";
+  source.textContent = "TS 37.141 V18.9.0 §" + (isNtc ? "4.8.22" : "4.8.21");
+
+  const width = Number(bandwidth.value);
+  const cap = Number($("cap").value);
+  const total = $("ntc-total").valueAsNumber;
+  const carrierLimit = $("ntc-carrier").valueAsNumber;
+  $("track").replaceChildren();
+  $("carriers").replaceChildren();
+  $("end").textContent = (2110 + width) + " MHz";
+  if (isNtc && ![total, carrierLimit].every(value => Number.isFinite(value) && value > 0)) {
+    $("layout-status").textContent = "输入额定总功率和单载波功率上限后计算布局";
+    return;
+  }
+  const result = isNtc ? layoutNtc(width, cap, total, carrierLimit) : layout(width, cap);
+  if (isNtc) {
+    const gap = result.remaining;
+    const power = result.powerPerCarrier === null
+      ? "当前布局最多 " + result.availablePower.toFixed(1) + " W，未达到额定总功率"
+      : "每载波 " + result.powerPerCarrier.toFixed(2) + " W";
+    $("layout-status").textContent = result.carriers.length + " 个载波 · 子块间隙 " + gap + " MHz（" +
+      result.gapLower + "–" + (result.gapLower + gap) + " MHz） · " + power;
+    const gapLabel = document.createElement("div");
+    gapLabel.className = "gap";
+    gapLabel.style.left = (result.gapLower - result.start) / width * 100 + "%";
+    gapLabel.style.width = gap / width * 100 + "%";
+    gapLabel.textContent = gap + " MHz";
+    $("track").append(gapLabel);
+  } else {
+    $("layout-status").textContent = result.carriers.length + " 个载波 · 未分配 " + result.remaining + " MHz";
+  }
+  for (const carrier of result.carriers) {
+    const block = document.createElement("div");
+    block.className = carrier.rat === "NR" ? "carrier" : "carrier lte";
+    block.style.left = (carrier.lower - result.start) / width * 100 + "%";
+    block.style.width = (carrier.upper - carrier.lower) / width * 100 + "%";
+    block.textContent = carrier.rat;
+    $("track").append(block);
+    const row = $("carriers").insertRow();
+    for (const value of [carrier.order, carrier.rat, carrier.center.toFixed(1), carrier.lower + "–" + carrier.upper]) {
+      row.insertCell().textContent = value;
+    }
+    if (isNtc) row.insertCell().textContent = result.powerPerCarrier?.toFixed(2) ?? "—";
+  }
+}
+function renderAclr() {
+  for (const rule of ["external", "internal"]) {
+    const result = evaluate(45, "matched", rule);
+    const output = $(rule + "-result");
+    output.textContent = result.label;
+    output.dataset.state = result.status;
+  }
+}
+for (const id of ["layout-mode", "bandwidth", "cap"]) $(id).addEventListener("change", renderLayout);
+for (const id of ["ntc-total", "ntc-carrier"]) $(id).addEventListener("input", renderLayout);
+renderLayout();
+renderAclr();
+function renderAclrLimits(rat) {
+  const category = $(rat + "-class").value;
+  for (const source of ["ts", "en"]) {
+    const {relativeLimit, absoluteLimit} = outerAclrLimits(category, source);
+    $(rat + "-" + source + "-thresholds").textContent =
+      "ACLR > " + relativeLimit + " dB 或邻道功率 ≤ " + absoluteLimit + " dBm/MHz";
+  }
+  const {absoluteLimit: tsLimit} = outerAclrLimits(category, "ts");
+  const {absoluteLimit: enLimit} = outerAclrLimits(category, "en");
+  $(rat + "-difference").textContent = tsLimit === enLimit
+    ? "当前基站类别下，两份标准的相对门槛和绝对限值相同。"
+    : "两份标准的相对门槛相同。按绝对分支比较，ETSI EN 允许的邻道功率比 3GPP 低 " + (tsLimit - enLimit) + " dB。";
+}
+
+function renderSourceRows(rat, pointRows) {
+  const category = $(rat + "-class").value;
+  const ts = outerAclrLimits(category, "ts");
+  const en = outerAclrLimits(category, "en");
+  const rows = [...pointRows,
+    ["相对 ACLR", ts.relativeLimit + " dB", "两份标准均要求高于表列值"],
+    ["绝对功率 · 3GPP", ts.absoluteLimit + " dBm/MHz", "邻道功率密度不超过此值"],
+    ["绝对功率 · ETSI EN", en.absoluteLimit + " dBm/MHz", "邻道功率密度不超过此值"],
+  ];
+  $(rat + "-source-rows").replaceChildren(...rows.map(([label, original, context]) => {
+    const row = document.createElement("tr");
+    const heading = document.createElement("th");
+    heading.scope = "row";
+    heading.textContent = label;
+    row.append(heading);
+    row.insertCell().textContent = original;
+    row.insertCell().textContent = context;
+    return row;
+  }));
+}
+
+function renderEutraAclr() {
+  const side = $("eutra-side").value;
+  const bandwidth = Number($("eutra-bandwidth").value);
+  const order = Number($("eutra-order").value);
+  const mode = $("eutra-mode").value;
+  const point = eutraMeasurementPoint(
+    bandwidth, side, order, $("eutra-edge").valueAsNumber, $("eutra-tx").valueAsNumber, mode
+  );
+  const sideLabel = side === "upper" ? "上" : "下";
+  const filters = point.rrc
+    ? "邻道 RRC " + point.filterMHz + " MHz · 发射信道 BWConfig 方形带宽 " + point.txFilterMHz + " MHz"
+    : "BWConfig 方形滤波带宽 " + point.filterMHz + " MHz";
+  $("eutra-point").textContent = "邻道中心在 RF " + sideLabel + "边界外 " + Number(point.edgeOffset.toFixed(3)) +
+    " MHz · " + filters;
+  const offset = Number(point.edgeOffset.toFixed(3));
+  $("eutra-frequency-explanation").textContent = "从基站 RF " + sideLabel + "边界向外找到邻道中心。" +
+    (point.rrc
+      ? "成对频谱假设 3.84 Mcps UTRA 邻道时，第一、第二邻道分别固定偏移 2.5 和 7.5 MHz。当前测点偏移 " + offset + " MHz。"
+      : (mode === "unpaired-eutra" ? "此分支要求非成对频谱同步运行。" : "") +
+        "同带宽邻道按外侧载波的信道带宽乘以 " + (order - 0.5) + "，即 " + bandwidth + " MHz × " + (order - 0.5) +
+        " = " + offset + " MHz。");
+  $("eutra-filter-explanation").textContent = point.rrc
+    ? "发射信道用 " + point.txFilterMHz + " MHz 方形滤波。邻道模拟 UTRA 接收通道，改用 3.84 Mcps RRC 滤波，滚降系数为 0.22。"
+    : "发射信道和邻道都用 " + point.filterMHz + " MHz 方形滤波。滤波宽度取自 BWConfig，也就是资源块占用的频宽。";
+  $("eutra-unpaired-note").hidden = point.table !== 2;
+  $("eutra-rrc-note").hidden = !point.rrc;
+  $("eutra-ts-table").textContent = "表 6.6.4.5.1-" + point.table;
+  $("eutra-en-table").textContent = "表 4.2.3.2.1-" + point.table;
+  $("eutra-fsw-spacing").textContent = Number.isFinite(point.neighbor)
+    ? "邻道中心 " + point.neighbor.toFixed(3) + " MHz · " + (Number.isFinite(point.spacing)
+      ? "FSW 邻道间距 " + point.spacing.toFixed(3) + " MHz"
+      : "请填写该边界内侧的发射载波中心")
+    : "请填写所选 RF 边界";
+
+  renderSourceRows("eutra", [
+    ["邻道中心偏移", point.rrc ? offset + " MHz" : (order - 0.5) + " × BWChannel", "从 RF " + sideLabel + "边界向外 " + offset + " MHz"],
+    ["邻道滤波", point.rrc ? "RRC (3.84 Mcps)" : "Square (BWConfig)", point.rrc ? "UTRA，滚降系数 0.22" : "同带宽 E-UTRA，方形 " + point.filterMHz + " MHz"],
+  ]);
+  renderAclrLimits("eutra");
+}
+
+for (const id of ["eutra-class", "eutra-edge", "eutra-tx"]) {
+  $(id).addEventListener("input", renderEutraAclr);
+}
+for (const id of ["eutra-mode", "eutra-bandwidth", "eutra-side", "eutra-order"]) {
+  $(id).addEventListener("change", () => {
+    if (id === "eutra-side" || id === "eutra-mode") {
+      $("eutra-edge").value = "";
+      $("eutra-tx").value = "";
+    }
+    renderEutraAclr();
+  });
+}
+renderEutraAclr();
+
+function renderNrAclr() {
+  const bandwidth = Number($("nr-bandwidth").value);
+  const order = Number($("nr-point").value);
+  const neighborRat = $("nr-neighbor").value;
+  const point = nrMeasurementPoint(bandwidth, order, neighborRat);
+  $("nr-point-details").textContent = "距最外侧 NR 载波中心 " + point.offset + " MHz · 发射信道方形滤波 " +
+    point.txFilterMHz + " MHz · 邻道方形滤波 " + point.filterMHz + " MHz";
+  $("nr-frequency-explanation").textContent = "从同侧最外 NR 发射载波中心起算。" +
+    (neighborRat === "eutra"
+      ? "Band 1 同时定义了 E-UTRA，因此适用 5 MHz E-UTRA 邻道。偏移为 NR 信道半宽再加 " +
+        (order === 1 ? 2.5 : 7.5) + " MHz，当前合计 " + point.offset + " MHz。"
+      : "同带宽 NR 邻道的偏移是信道带宽的 " + order + " 倍，当前为 " + point.offset + " MHz。");
+  $("nr-filter-explanation").textContent = "发射信道用 " + point.txFilterMHz + " MHz 方形滤波，取 15 kHz SCS 下的资源块占用频宽。" +
+    (neighborRat === "eutra"
+      ? "5 MHz E-UTRA 邻道用固定的 4.5 MHz 方形滤波。"
+      : "同带宽 NR 邻道按提供最大 BWConfig 的 SCS 设置，在本场景下也是 " + point.filterMHz + " MHz。");
+  const center = $("nr-carrier-center").valueAsNumber;
+  const direction = $("nr-side").value === "upper" ? 1 : -1;
+  $("nr-neighbor-center").textContent = Number.isFinite(center)
+    ? "邻道中心 " + (center + direction * point.offset).toFixed(3) + " MHz · FSW 邻道间距 " + point.offset + " MHz"
+    : "输入载波中心可计算实际邻道频率";
+  $("nr-source-note").hidden = neighborRat !== "nr";
+  const offsetExpression = neighborRat === "eutra"
+    ? "BWChannel / 2 + " + (order === 1 ? "2.5" : "7.5") + " MHz"
+    : (order === 1 ? "" : "2 × ") + "BWChannel";
+  renderSourceRows("nr", [
+    ["邻道中心偏移", offsetExpression, "从最外 NR 载波中心向外 " + point.offset + " MHz"],
+    ["邻道滤波", neighborRat === "eutra" ? "Square (4.5 MHz)" : "Square (BWConfig)", "方形 " + point.filterMHz + " MHz"],
+  ]);
+  renderAclrLimits("nr");
+}
+for (const id of ["nr-class", "nr-carrier-center"]) {
+  $(id).addEventListener("input", renderNrAclr);
+}
+for (const id of ["nr-bandwidth", "nr-point", "nr-neighbor", "nr-side"]) {
+  $(id).addEventListener("change", () => {
+    if (id === "nr-side") $("nr-carrier-center").value = "";
+    renderNrAclr();
+  });
+}
+renderNrAclr();
+
+const workspaceLinks = [...document.querySelectorAll(".workspace-nav a")];
+
+function showWorkspace() {
+  const requested = $(location.hash.slice(1))?.closest("main > section");
+  const active = requested?.id || "layout";
+  for (const link of workspaceLinks) {
+    const panel = $(link.hash.slice(1));
+    panel.hidden = panel.id !== active;
+    if (panel.hidden) link.removeAttribute("aria-current");
+    else link.setAttribute("aria-current", "page");
+  }
+}
+
+window.addEventListener("hashchange", showWorkspace);
+showWorkspace();
+</script>
+</body>
+</html>

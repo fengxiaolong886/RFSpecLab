@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RF SpecLab · 发射限值查询</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0;background:#f5f8fa;color:#152a3b;font:16px/1.6 "Microsoft YaHei",system-ui,sans-serif }
+header { padding:25px max(16px,calc((100vw - 1040px)/2));background:#173347;color:white }
+h1,h2,p { margin:0 } h1 { font-size:clamp(24px,4vw,34px) } h2 { font-size:19px }
+header p { color:#d0e1eb }
+main { max-width:1080px;margin:auto;padding:20px 16px }
+section { background:white;border:1px solid #c9d9e0;border-top:4px solid #075b83;padding:clamp(12px,3vw,24px) }
+.controls { display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:15px 0 }
+label { display:grid;gap:3px;font-weight:650 }
+input,select { padding:7px 9px;font:inherit;color:inherit;background:white;border:1px solid #7b909e;border-radius:4px;max-width:100% }
+input { width:160px }
+:focus-visible { outline:3px solid #ad4921;outline-offset:3px }
+.output { border-left:3px solid #075b83;padding:6px 11px;background:#edf6fa;min-height:62px }
+#limit-result { font-variant-numeric:tabular-nums;font-weight:750 }
+#offset-details,.quiet { color:#455e70;font-size:14px }
+canvas { width:100%;height:235px;display:block;margin:12px 0 0 }
+.legend { display:flex;flex-wrap:wrap;gap:5px 18px;font-size:14px }
+.legend span::before { content:"";display:inline-block;width:16px;border-top:3px solid #075b83;margin-right:6px;vertical-align:middle }
+.legend .wide::before { border-color:#a64b26 }
+.legend .narrow::before { border-color:#623b8a }
+table { width:100%;border-collapse:collapse;margin:12px 0;text-align:left;font-variant-numeric:tabular-nums }
+th,td { border-bottom:1px solid #c9d9e0;padding:7px 6px }
+th { font-size:14px }
+section + section { margin-top:20px }
+.trace { border-top:1px solid #c9d9e0;margin-top:16px;padding-top:14px }
+.trace button { font:inherit;background:white;color:#075b83;border:1px solid #7b909e;border-radius:4px;padding:7px 10px;cursor:pointer }
+.trace input { width:min(360px,100%) }
+.trace-table { overflow-x:auto }
+.gap-layout { display:grid;grid-template-columns:auto 1fr auto;align-items:stretch;margin:10px 0 14px;border:1px solid #c9d9e0 }
+.gap-layout span { padding:6px 10px;text-align:center }
+.gap-layout .carrier-label { background:#075b83;color:white }
+.gap-layout .gap-label { background:#edf6fa;color:#173347 }
+.gap-controls { border-top:1px solid #c9d9e0;margin-top:16px;padding-top:12px }
+.legend .measured::before { width:7px;border-top:7px solid #217566;border-radius:50% }
+.legend .over::before { width:7px;border-top:7px solid #ad2348;border-radius:50% }
+td[data-fail="true"] { color:#ad2348;font-weight:700 }
+tr[data-active="true"] { background:#edf6fa }
+a { color:#075b83;text-underline-offset:3px }
+@media(max-width:540px) { table { font-size:13px } canvas { height:200px } }
+</style>
+</head>
+<body>
+<header><h1>发射限值查询</h1><p>RF SpecLab · TS 37.104 V18.9.0</p></header>
+<main>
+<section aria-labelledby="scenario">
+<h2 id="scenario">OBUE · Band 1／n1 · Wide Area BS</h2>
+<p class="quiet">单频段连续发射，支持 NR / E-UTRA，无 UTRA，边缘无独立 NB-IoT。按地区适用条件选择 Option。Band 1 下行频段为 2110–2170 MHz，OBUE 向两侧各外延 10 MHz。</p>
+<div class="controls">
+<label for="obue-criterion">OBUE 判据<select id="obue-criterion"><option value="minimum">TS 37.104 最低要求</option><option value="test">TS 37.141 一致性测试</option></select></label>
+<label for="obue-option">OBUE 选项<select id="obue-option"><option value="1">Option 1</option><option value="2">Option 2</option></select></label>
+<label for="edge-side">频谱边界<select id="edge-side"><option value="upper">RF 上边界</option><option value="lower">RF 下边界</option></select></label>
+<label for="rf-edge">边界频率 (MHz)<input id="rf-edge" type="number" inputmode="decimal" min="2110" max="2170" step="any" value="2140"></label>
+<label for="offset">测量滤波器中心频偏 (MHz)
+<input id="offset" type="number" inputmode="decimal" step="any" value="2.55">
+</label>
+<label for="zoom">图表范围
+<select id="zoom"><option value="full">全范围</option><option value="12">0–12 MHz</option><option value="2">0–2 MHz</option></select>
+</label>
+</div>
+<div class="output" aria-live="polite">
+<output for="offset" id="limit-result"></output>
+<p id="offset-details"></p>
+</div>
+<canvas id="mask" role="img" aria-label="OBUE 限值随测量滤波器中心频偏变化，详细范围见下方表格"></canvas>
+<p class="legend"><span class="narrow" id="legend-30" hidden>30 kHz 测量带宽</span><span id="legend-100">100 kHz 测量带宽</span><span class="wide">1 MHz 测量带宽</span><span class="measured">测量值</span><span class="over">超出限值</span></p>
+<table>
+<thead><tr><th scope="col">中心频偏 (MHz)</th><th scope="col">最低要求的最大电平</th><th scope="col">测量带宽</th></tr></thead>
+<tbody id="ranges"></tbody>
+</table>
+<p class="quiet">频偏从选定的 RF 边界向频段外侧测量。Option 1 在滤波器中心频偏 10.05–10.5 MHz 之间有表格空档。OBUE 判据切换会同步更新外侧和下方间隙结果。</p>
+<p><a id="limit-source" href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137104/18.09.00_60/ts_137104v180900p.pdf#page=66">表 6.6.2.1-1c</a> · <a id="applicability-source" href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137104/18.09.00_60/ts_137104v180900p.pdf#page=64">适用条件表 6.6.2.1-0</a></p>
+<div class="trace">
+<h2>OBUE／杂散测量对照</h2>
+<p class="quiet">可导入 FSW 频谱模式的 RMS 单迹线 ASCII 文件（带设置表头、分号分隔、小数点、Hz／dBm），也可使用三列 CSV <code>frequency_hz,power_dbm,measurement_bw_hz</code>。频谱单迹线使用表头 RBW。FSW 专用杂散峰值表使用每个峰值所在扫描段的 RBW，按本站选定的限值重算裕量。两种格式均在 RBW 匹配时直接对照。外侧 OBUE 测量点叠加到曲线。选择间隙场景后，按下方的 NTC21 间隙宽度对照，结果列入同一张表。 <a href="https://scdn.rohde-schwarz.com/ur/pws/dl_downloads/pdm/cl_manuals/user_manual/1173_9411_01/FSW_UserManual_en_57.pdf#page=662">FSW 单迹线格式</a> · <a href="https://scdn.rohde-schwarz.com/ur/pws/dl_downloads/pdm/cl_manuals/user_manual/1173_9411_01/FSW_UserManual_en_57.pdf#page=296">杂散峰值表格式</a></p>
+<div class="controls">
+<label for="trace-target">测量场景<select id="trace-target"><option value="outer">外侧 OBUE／杂散</option><option value="gap">NTC21 间隙 OBUE／杂散</option></select></label>
+<label for="trace-file">测量文件<input id="trace-file" type="file" accept=".dat,.txt,.csv,text/csv,text/plain"></label>
+<button id="trace-example" type="button">载入示例</button>
+</div>
+<p id="trace-status" aria-live="polite"></p>
+<div class="trace-table">
+<table id="trace-results" hidden>
+<thead><tr><th scope="col">中心频率 (MHz)</th><th scope="col">规则</th><th scope="col">实测 (dBm)</th><th scope="col">限值 (dBm)</th><th scope="col">裕量 (dB)</th></tr></thead>
+<tbody id="trace-rows"></tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="ntc-gap" aria-labelledby="gap-title">
+<h2 id="gap-title">NTC21 子块间隙</h2>
+<p class="quiet">沿用 Band 1／n1 两载波场景：左侧 5 MHz NR、右侧 5 MHz E-UTRA，左子块内边界为 2115 MHz。</p>
+<div class="controls">
+<label for="gap-width">子块间隙 (MHz)<select id="gap-width"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>
+</div>
+<div class="gap-layout"><span class="carrier-label">NR</span><span id="gap-edges" class="gap-label"></span><span class="carrier-label">E-UTRA</span></div>
+<h3>CACLR 相对测试判据</h3>
+<p class="quiet">使用两个边缘载波各自的已分配信道测量滤波器。间隙功率使用 3.84 Mcps UTRA RRC 滤波器，三项都填写滤波后平均功率。</p>
+<div class="controls">
+<label for="caclr-side">测量参考边<select id="caclr-side"><option value="left">左子块</option><option value="right">右子块</option></select></label>
+<label for="caclr-offset">向间隙内偏移 (MHz)<select id="caclr-offset"></select></label>
+<label for="caclr-nr">NR 功率 (dBm)<input id="caclr-nr" type="number" step="any" value="43"></label>
+<label for="caclr-lte">E-UTRA 功率 (dBm)<input id="caclr-lte" type="number" step="any" value="43"></label>
+<label for="caclr-leak">间隙功率 (dBm)<input id="caclr-leak" type="number" step="any" value="0"></label>
+</div>
+<div class="output" aria-live="polite"><output id="caclr-result"></output><p class="quiet" id="caclr-detail"></p></div>
+<p class="quiet">计算范围为表中 44.2 dB 相对分支。绝对限值见同条款。</p>
+<p><a href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/18.09.00_60/ts_137141v180900p.pdf#page=184">TS 37.141 V18.9.0 表 6.6.4.5.4-1／-2</a></p>
+<div class="gap-controls">
+<h3>OBUE 间隙累计限值 · Option 1</h3>
+<div class="controls"><label for="gap-obue-offset">滤波器中心距左子块 (MHz)<input id="gap-obue-offset" type="number" step="any" value="2.5"></label></div>
+<div class="output" aria-live="polite"><output id="gap-obue-result"></output><p class="quiet" id="gap-obue-detail"></p></div>
+<p class="quiet">将远侧贡献换算到近侧测量带宽，再在线性功率域相加。此处覆盖 5–20 MHz 的样例间隙。</p>
+<p><a id="gap-obue-source" href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137104/18.09.00_60/ts_137104v180900p.pdf#page=66">TS 37.104 V18.9.0 表 6.6.2.1-1c，注 1</a></p>
+</div>
+</section>
+<section id="spurious" aria-labelledby="spurious-title">
+<h2 id="spurious-title">发射机杂散 · Band 1／n1</h2>
+<p class="quiet">单频段通用强制限值。频率输入为绝对频率。通用强制表排除 2100–2180 MHz。接收机保护选项适用于本场景的 BC1 Wide Area FDD 基站发射天线口，查询下行发射落在本频段上行内的杂散。</p>
+<div class="controls">
+<label for="spur-frequency">频率 (MHz)<input id="spur-frequency" type="number" inputmode="decimal" step="any" value="2300"></label>
+<label for="spur-rule">杂散项目<select id="spur-rule"><option value="mandatory">通用强制</option><option value="receiver">同频段接收机保护</option></select></label>
+<label for="spur-category">杂散类别<select id="spur-category"><option>A</option><option selected>B</option></select></label>
+</div>
+<div class="output"><output id="spur-result" aria-live="polite" for="spur-frequency spur-category"></output></div>
+<p><a id="spur-source" href="https://www.etsi.org/deliver/etsi_ts/137100_137199/137104/18.09.00_60/ts_137104v180900p.pdf#page=44">TS 37.104 V18.9.0 表 6.6.1.1.1-1 和表 6.6.1.1.2-1</a></p>
+</section>
+</main>
+<script id="obue-rules">
+const defaultRfEdge = 2140;
+const gapLeft = 2115;
+
+function maxObueOffset(edge, side = "upper") {
+  if (!(edge >= 2110 && edge <= 2170)) return NaN;
+  const edgeHz = Math.round(edge * 1e6);
+  return (side === "lower" ? edgeHz - 2100e6 : 2180e6 - edgeHz) / 1e6;
+}
+
+const obueTables = {
+  "1": [
+    {from: 0.05, to: 5.05, bandwidth: 100, ceiling: offset => -7 - 7 / 5 * (offset - 0.05), label: "−7 − 1.4 × (频偏 − 0.05) dBm", testDelta: 1.5, testLabel: "−5.5 − 1.4 × (频偏 − 0.05) dBm"},
+    {from: 5.05, to: 10.05, bandwidth: 100, ceiling: () => -14, label: "−14 dBm", testDelta: 1.5, testLabel: "−12.5 dBm"},
+    {from: 10.5, to: Infinity, bandwidth: 1000, ceiling: () => -15, label: "−15 dBm"},
+  ],
+  "2": [
+    {from: 0.015, to: 0.215, bandwidth: 30, ceiling: () => -14, label: "−14 dBm", testDelta: 1.5, testLabel: "−12.5 dBm"},
+    {from: 0.215, to: 1.015, bandwidth: 30, ceiling: offset => -14 - 15 * (offset - 0.215), label: "−14 − 15 × (频偏 − 0.215) dBm", testDelta: 1.5, testLabel: "−12.5 − 15 × (频偏 − 0.215) dBm"},
+    {from: 1.015, to: 1.5, bandwidth: 30, ceiling: () => -26, label: "−26 dBm（注 6）", testDelta: 1.5, testLabel: "−24.5 dBm（注 5）"},
+    {from: 1.5, to: 10.5, bandwidth: 1000, ceiling: () => -13, label: "−13 dBm", testDelta: 1.5, testLabel: "−11.5 dBm"},
+    {from: 10.5, to: Infinity, bandwidth: 1000, ceiling: () => -15, label: "−15 dBm"},
+  ],
+};
+
+function segmentLimit(segment, offset, criterion) {
+  return segment.ceiling(offset) + (criterion === "test" ? (segment.testDelta ?? 0) : 0);
+}
+
+function lookup(offset, edge = defaultRfEdge, {side = "upper", option = "1", criterion} = {}) {
+  if (!(offset < maxObueOffset(edge, side))) return undefined;
+  const segments = obueTables[option];
+  const index = segments.findIndex(segment => offset >= segment.from && offset < segment.to);
+  if (index < 0) return undefined;
+  const segment = segments[index];
+  return {index, limit: segmentLimit(segment, offset, criterion), bandwidth: segment.bandwidth};
+}
+
+function sumDbm(left, right) {
+  const strongest = Math.max(left, right);
+  return strongest + 10 * Math.log10(1 + 10 ** ((Math.min(left, right) - strongest) / 10));
+}
+
+function caclrOffsets(width) {
+  return [
+    {from: 5, to: 15, offset: 2.5},
+    {from: 10, to: 20, offset: 7.5},
+  ].filter(range => width >= range.from && width < range.to).map(range => range.offset);
+}
+
+function caclrRatio(nrPower, ltePower, leakage) {
+  return sumDbm(nrPower, ltePower) - leakage;
+}
+
+function gapObue(width, fromLeft, criterion) {
+  if (![5, 10, 15, 20].includes(width) || !(fromLeft > 0 && fromLeft < width)) return undefined;
+  const fromRight = width - fromLeft;
+  const nearOffset = Math.min(fromLeft, fromRight);
+  const farOffset = Math.max(fromLeft, fromRight);
+  const segmentAt = offset => obueTables["1"].find(segment =>
+    offset >= segment.from && offset < Math.min(segment.to, width - segment.bandwidth / 2000));
+  const near = segmentAt(nearOffset);
+  const far = segmentAt(farOffset);
+  if (!near || !far) return undefined;
+  const nearLevel = segmentLimit(near, nearOffset, criterion);
+  const farLevel = segmentLimit(far, farOffset, criterion) + 10 * Math.log10(near.bandwidth / far.bandwidth);
+  return {limit: sumDbm(nearLevel, farLevel), bandwidth: near.bandwidth,
+    farBandwidth: far.bandwidth, nearLevel, farLevel};
+}
+
+const spuriousBands = [
+  {from: 0.009, bandwidth: 1, categoryB: -36},
+  {from: 0.15, bandwidth: 10, categoryB: -36},
+  {from: 30, bandwidth: 100, categoryB: -36},
+  {from: 1000, bandwidth: 1000, categoryB: -30},
+];
+function spuriousLimit(frequency, category, rule) {
+  if (rule === "receiver") {
+    return frequency >= 1920 && frequency <= 1980
+      ? {kind: "limit", limit: -96, bandwidth: 100}
+      : {kind: "outside"};
+  }
+  if (!Number.isFinite(frequency) || frequency < 0.009 || frequency > 12750) return {kind: "outside"};
+  if (frequency >= 2100 && frequency <= 2180) return {kind: "excluded"};
+  const band = spuriousBands.findLast(range => frequency >= range.from);
+  return {kind: "limit", limit: category === "A" ? -13 : band.categoryB, bandwidth: band.bandwidth};
+}
+
+const traceHeader = "frequency_hz,power_dbm,measurement_bw_hz";
+function parseFswTrace(lines) {
+  const fields = lines.map(line => line.replace(/;+\s*$/, "").split(";").map(value => value.trim()));
+  const marker = fields.findIndex(row => row[0].toLowerCase() === "values");
+  if (marker < 0) throw new Error("FSW 文件缺少 Values 数据段");
+  const header = new Map(fields.slice(0, marker).map(row => [row[0].toLowerCase(), row.slice(1)]));
+  const mode = header.get("mode");
+  const spuriousOnly = mode?.length === 2 && mode[1].toUpperCase() === "SPURIOUS";
+  if (mode?.[0]?.toUpperCase() !== "ANALYZER" || (mode.length !== 1 && !spuriousOnly)) {
+    throw new Error("请选择 FSW Spectrum 单条迹线或 Spurious 峰值表");
+  }
+  if (header.get("x-unit")?.[0]?.toLowerCase() !== "hz" ||
+      header.get("y-unit")?.[0]?.toLowerCase() !== "dbm") {
+    throw new Error("FSW 数据需要 Hz 和 dBm 单位");
+  }
+  const count = Number(fields[marker][1]);
+  const values = fields.slice(marker + 1).filter(row => row.some(Boolean));
+  if (!Number.isInteger(count) || count <= 0 || values.length !== count) {
+    throw new Error("FSW 文件的 Values 与数据点数不符，或没有可对照的峰值");
+  }
+  if (spuriousOnly) {
+    return values.map((row, index) => {
+      const [bandwidth, frequency, power] = row.slice(3, 6).map(Number);
+      if (row.length !== 8 || row.slice(3, 6).some(value => !value) ||
+          ![bandwidth, frequency, power].every(Number.isFinite) || bandwidth <= 0 || frequency <= 0) {
+        throw new Error("FSW 第 " + (index + 1) + " 个峰值缺少有效的 RBW、频率或功率");
+      }
+      return {frequency, power, bandwidth, spuriousOnly};
+    });
+  }
+  if (header.get("detector")?.[0]?.toUpperCase() !== "RMS") {
+    throw new Error("请用 RMS 检波器导出频谱迹线");
+  }
+  const [rbwValue, unit] = header.get("rbw") ?? [];
+  const bandwidth = Number(rbwValue);
+  if (unit?.toLowerCase() !== "hz" || !Number.isFinite(bandwidth) || bandwidth <= 0) {
+    throw new Error("FSW 文件需要包含 Hz 单位的 RBW");
+  }
+  return values.map((row, index) => {
+    const [frequency, power] = row.map(Number);
+    if (row.length !== 2 || row.some(value => !value) ||
+        !Number.isFinite(frequency) || frequency <= 0 || !Number.isFinite(power)) {
+      throw new Error("FSW 第 " + (index + 1) + " 个数据点需要分号分隔的 Hz 和 dBm");
+    }
+    return {frequency, power, bandwidth};
+  });
+}
+function parseTrace(text) {
+  const [header, ...records] = text.trim().split(/\r?\n/);
+  if (/^type;\s*(?:r&s®?\s+)?fsw(?:[-;\s]|$)/i.test(header)) return parseFswTrace([header, ...records]);
+  if (header.split(",").map(cell => cell.trim()).join(",") !== traceHeader) {
+    throw new Error("CSV 表头应为 " + traceHeader);
+  }
+  const points = [];
+  for (const [index, line] of records.entries()) {
+    if (!line.trim()) continue;
+    const fields = line.split(",").map(field => field.trim());
+    const [frequency, power, bandwidth] = fields.map(Number);
+    if (fields.length !== 3 || fields.some(field => !field) ||
+        ![frequency, power, bandwidth].every(Number.isFinite) || frequency <= 0 || bandwidth <= 0) {
+      throw new Error("第 " + (index + 2) + " 行需要有效的频率、功率和测量带宽");
+    }
+    points.push({frequency, power, bandwidth});
+  }
+  if (!points.length) throw new Error("CSV 没有测量数据");
+  return points;
+}
+
+function classifyTrace(point, category = "B", edge = defaultRfEdge, settings = {}) {
+  const frequency = point.frequency / 1e6;
+  const direction = settings.side === "lower" ? -1 : 1;
+  const offset = direction * (point.frequency - Math.round(edge * 1e6)) / 1e6;
+  const gapOffset = (point.frequency - gapLeft * 1e6) / 1e6;
+  const obue = point.spuriousOnly ? undefined : settings.gapWidth
+    ? gapObue(settings.gapWidth, gapOffset, settings.criterion)
+    : lookup(offset, edge, settings);
+  const result = obue ?? spuriousLimit(frequency, category, settings.spuriousRule);
+  if (!obue && result.kind !== "limit") return {kind: "outside"};
+  if (point.bandwidth !== result.bandwidth * 1000) return {kind: "bandwidth"};
+  const margin = result.limit - point.power;
+  return {kind: margin < 0 ? "fail" : "pass", frequency, offset, rule: obue
+      ? (settings.gapWidth ? "间隙 OBUE" : "OBUE") + (settings.criterion === "test" ? " 测试" : "")
+      : settings.spuriousRule === "receiver" ? "接收机保护" : "杂散 " + category,
+    power: point.power, limit: result.limit, margin};
+}
+</script>
+<script>
+const byId = id => document.getElementById(id);
+const minimumSpec = "https://www.etsi.org/deliver/etsi_ts/137100_137199/137104/18.09.00_60/ts_137104v180900p.pdf";
+const testSpec = "https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/18.09.00_60/ts_137141v180900p.pdf";
+const input = byId("offset");
+const edgeInput = byId("rf-edge");
+const zoom = byId("zoom");
+const canvas = byId("mask");
+let trace = {points: [], description: ""};
+let traceResults = [];
+const sideInput = byId("edge-side");
+const optionInput = byId("obue-option");
+const edgeBySide = {upper: "2140", lower: "2120"};
+let lastSide = sideInput.value;
+const bandwidthColors = {30: "#623b8a", 100: "#075b83", 1000: "#a64b26"};
+
+function selectedSettings() {
+  return {side: sideInput.value, option: optionInput.value,
+    criterion: byId("obue-criterion").value, spuriousRule: byId("spur-rule").value};
+}
+
+function bandwidthLabel(bandwidth) {
+  return bandwidth === 1000 ? "1 MHz" : bandwidth + " kHz";
+}
+
+function draw(offset, result, maxOffset, segments, criterion) {
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio, ratio);
+  const max = zoom.value === "full" ? maxOffset : Number(zoom.value);
+  if (!Number.isFinite(maxOffset)) return;
+  const left = 40;
+  const right = width - 12;
+  const top = 25;
+  const bottom = height - 29;
+  const visible = traceResults.filter(point => point.rule.startsWith("OBUE") && point.offset <= max);
+  const displayed = segments.filter(segment => segment.from < Math.min(segment.to, maxOffset, max));
+  const limits = displayed.flatMap(segment => [
+    segmentLimit(segment, segment.from, criterion), segmentLimit(segment, Math.min(segment.to, maxOffset, max), criterion),
+  ]);
+  const extreme = visible.reduce(({low, high}, point) => ({
+    low: Math.min(low, point.power), high: Math.max(high, point.power),
+  }), {low: Math.min(-17, ...limits) - 1, high: Math.max(-5, ...limits)});
+  const upper = Math.ceil(extreme.high);
+  const lower = Math.floor(extreme.low);
+  const x = frequency => left + frequency / max * (right - left);
+  const y = level => top + (upper - level) / (upper - lower) * (bottom - top);
+  ctx.font = "12px system-ui";
+  ctx.fillStyle = "#455e70";
+  ctx.fillText("dBm", 0, 13);
+  ctx.strokeStyle = "#d1dfe6";
+  for (let tick = 0; tick <= 4; tick++) {
+    const value = upper - tick / 4 * (upper - lower);
+    ctx.fillText(value.toFixed(0), 4, y(value) + 4);
+    ctx.beginPath();
+    ctx.moveTo(left, y(value));
+    ctx.lineTo(right, y(value));
+    ctx.stroke();
+  }
+  ctx.textAlign = "center";
+  for (let index = 0; index <= 4; index++) {
+    const tick = index * max / 4;
+    ctx.fillText(String(Number(tick.toFixed(2))), x(tick), bottom + 16);
+  }
+  ctx.textAlign = "right";
+  ctx.fillText("MHz", right, height - 1);
+  for (const segment of displayed) {
+    const end = Math.min(segment.to, maxOffset, max);
+    ctx.strokeStyle = bandwidthColors[segment.bandwidth];
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x(segment.from), y(segmentLimit(segment, segment.from, criterion)));
+    ctx.lineTo(x(end), y(segmentLimit(segment, end, criterion)));
+    ctx.stroke();
+  }
+  for (const point of visible) {
+    ctx.fillStyle = point.kind === "fail" ? "#ad2348" : "#217566";
+    ctx.beginPath();
+    ctx.arc(x(point.offset), y(point.power), 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (offset >= 0 && offset <= max) {
+    ctx.strokeStyle = "#6c8391";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x(offset), top);
+    ctx.lineTo(x(offset), bottom);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (result) {
+      ctx.fillStyle = "#152a3b";
+      ctx.beginPath();
+      ctx.arc(x(offset), y(result.limit), 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function render() {
+  const offset = input.valueAsNumber;
+  const edge = edgeInput.valueAsNumber;
+  const settings = selectedSettings();
+  const maxOffset = maxObueOffset(edge, settings.side);
+  const result = lookup(offset, edge, settings);
+  const segments = obueTables[settings.option];
+  const ranges = byId("ranges");
+  ranges.replaceChildren();
+  for (const [index, segment] of segments.entries()) {
+    const upper = Math.min(segment.to, maxOffset);
+    if (!(segment.from < upper)) continue;
+    const row = ranges.insertRow();
+    row.dataset.active = result?.index === index;
+    for (const value of [segment.from + " ≤ f_offset < " + upper, (settings.criterion === "test" ? segment.testLabel ?? segment.label : segment.label), bandwidthLabel(segment.bandwidth)]) {
+      row.insertCell().textContent = value;
+    }
+  }
+  const option2 = settings.option === "2";
+  byId("legend-30").hidden = !option2;
+  byId("legend-100").hidden = option2;
+  const test = settings.criterion === "test";
+  const source = byId("limit-source");
+  source.href = (test ? testSpec : minimumSpec) + "#page=" + (test ? (option2 ? 160 : 162) : (option2 ? 64 : 66));
+  source.textContent = test
+    ? (option2 ? "表 6.6.2.5.1-1（Option 2）" : "表 6.6.2.5.1-1d（Option 1）")
+    : (option2 ? "表 6.6.2.1-1（Option 2）" : "表 6.6.2.1-1c（Option 1）");
+  byId("applicability-source").href = (test ? testSpec + "#page=159" : minimumSpec + "#page=64");
+  byId("applicability-source").textContent = test ? "适用条件表 6.6.2.5.1-0" : "适用条件表 6.6.2.1-0";
+  if (result) {
+    const center = settings.side === "lower" ? edge - offset : edge + offset;
+    byId("limit-result").textContent = result.limit.toFixed(2) + " dBm · 测量带宽 " + bandwidthLabel(result.bandwidth);
+    byId("offset-details").textContent = "滤波器中心 " + center.toFixed(3) + " MHz · 最近 −3 dB 点频偏 " + (offset - result.bandwidth / 2000).toFixed(3) + " MHz";
+    const alternative = lookup(offset, edge, {...settings, criterion: test ? "minimum" : "test"});
+    if (alternative) byId("offset-details").textContent += " · " + (test ? "最低要求 " : "测试判据 ") + alternative.limit.toFixed(2) + " dBm";
+  } else {
+    byId("limit-result").textContent = !Number.isFinite(maxOffset) ? "请输入 2110–2170 MHz 的边界频率"
+      : Number.isFinite(offset) ? "该表在此中心频偏无对应行" : "请输入中心频偏";
+    byId("offset-details").textContent = "";
+  }
+  draw(offset, result, maxOffset, segments, settings.criterion);
+}
+
+function renderTraceComparison() {
+  const body = byId("trace-rows");
+  body.replaceChildren();
+  const category = byId("spur-category").value;
+  const edge = edgeInput.valueAsNumber;
+  const settings = selectedSettings();
+  if (byId("trace-target").value === "gap") settings.gapWidth = Number(byId("gap-width").value);
+  const classified = trace.points.map(point => classifyTrace(point, category, edge, settings));
+  traceResults = classified.filter(point => point.kind === "pass" || point.kind === "fail");
+  if (classified.length) {
+    const exceeds = traceResults.filter(point => point.kind === "fail").length;
+    const mismatch = classified.filter(point => point.kind === "bandwidth").length;
+    const outside = classified.length - traceResults.length - mismatch;
+    byId("trace-status").textContent = trace.description + " · 对照 " + traceResults.length + " 点，超限 " + exceeds +
+      " 点，带宽不匹配 " + mismatch + " 点，表格范围外 " + outside + " 点。";
+    traceResults.sort((a, b) => a.margin - b.margin);
+    for (const point of traceResults.slice(0, 8)) {
+      const row = body.insertRow();
+      for (const value of [point.frequency.toFixed(3), point.rule, point.power.toFixed(2), point.limit.toFixed(2), point.margin.toFixed(2)]) {
+        row.insertCell().textContent = value;
+      }
+      row.cells[4].dataset.fail = point.kind === "fail";
+    }
+    if (traceResults.length > 8) byId("trace-status").textContent += " 下表显示裕量最小的 8 点。";
+  }
+  byId("trace-results").hidden = traceResults.length === 0;
+  render();
+}
+
+function showTrace(text, title) {
+  try {
+    trace = {points: parseTrace(text), description: title};
+  } catch (error) {
+    trace = {points: [], description: ""};
+    byId("trace-status").textContent = error.message;
+  }
+  renderTraceComparison();
+}
+
+byId("trace-example").addEventListener("click", () => {
+  byId("trace-file").value = "";
+  showTrace(traceHeader + "\n2142550000,-11.4,100000\n2146000000,-13,100000\n2152000000,-17,1000000\n2153000000,-19,100000\n2119685000,-16,30000\n2117500000,-11,100000\n2300000000,-25,1000000", "示例");
+});
+byId("trace-file").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  if (event.target.files[0] === file) showTrace(text, file.name);
+});
+
+function renderSpurious() {
+  const receiver = byId("spur-rule").value === "receiver";
+  const result = spuriousLimit(byId("spur-frequency").valueAsNumber, byId("spur-category").value, byId("spur-rule").value);
+  const test = byId("obue-criterion").value === "test";
+  const source = byId("spur-source");
+  source.href = (test ? testSpec : minimumSpec) + "#page=" + (test ? (receiver ? 140 : 139) : (receiver ? 45 : 44));
+  source.textContent = (test ? "TS 37.141" : "TS 37.104") + " V18.9.0 · " + (receiver ? "接收机保护表" : "通用杂散表");
+  const output = byId("spur-result");
+  if (result.kind === "limit") {
+    const bandwidth = result.bandwidth === 1000 ? "1 MHz" : result.bandwidth + " kHz";
+    output.textContent = result.limit + " dBm · 测量带宽 " + bandwidth;
+  } else {
+    output.textContent = result.kind === "excluded"
+      ? "该频率位于 2100–2180 MHz 排除区"
+      : receiver ? "接收机保护表适用于 1920–1980 MHz"
+        : "请输入 0.009–12750 MHz 范围内的频率";
+  }
+}
+byId("spur-frequency").addEventListener("input", renderSpurious);
+for (const id of ["spur-category", "spur-rule"]) byId(id).addEventListener("change", () => {
+  renderSpurious();
+  renderTraceComparison();
+});
+renderSpurious();
+
+input.addEventListener("input", render);
+edgeInput.addEventListener("input", renderTraceComparison);
+optionInput.addEventListener("change", renderTraceComparison);
+sideInput.addEventListener("change", () => {
+  edgeBySide[lastSide] = edgeInput.value;
+  lastSide = sideInput.value;
+  edgeInput.value = edgeBySide[lastSide];
+  renderTraceComparison();
+});
+zoom.addEventListener("change", render);
+const gapWidth = byId("gap-width");
+const relativeCaclrLimit = 44.2;
+const caclrOffset = byId("caclr-offset");
+
+function renderCaclr() {
+  const width = Number(gapWidth.value);
+  const pointOffset = Number(caclrOffset.value);
+  const output = byId("caclr-result");
+  const detail = byId("caclr-detail");
+  detail.textContent = "";
+  if (!caclrOffset.value) {
+    output.textContent = "此间隙宽度在本样例所用 RRC 分支中无对应行";
+    return;
+  }
+  const isRight = byId("caclr-side").value === "right";
+  const center = isRight ? gapLeft + width - pointOffset : gapLeft + pointOffset;
+  detail.textContent = "测量中心 " + center.toFixed(3) + " MHz · CACLR 须高于 44.2 dB";
+  const powers = ["caclr-nr", "caclr-lte", "caclr-leak"].map(id => byId(id).valueAsNumber);
+  if (!powers.every(Number.isFinite)) {
+    output.textContent = "请输入两个载波与间隙的测量功率";
+    return;
+  }
+  const ratio = caclrRatio(...powers);
+  const margin = ratio - relativeCaclrLimit;
+  output.textContent = "CACLR " + ratio.toFixed(2) + " dB · 裕量 " + margin.toFixed(2) + " dB · " +
+    (margin > 0 ? "通过相对判据" : "未通过相对判据");
+}
+
+function renderGapObue() {
+  const offset = byId("gap-obue-offset").valueAsNumber;
+  const criterion = byId("obue-criterion").value;
+  const test = criterion === "test";
+  const source = byId("gap-obue-source");
+  source.href = test ? testSpec + "#page=162" : minimumSpec + "#page=66";
+  source.textContent = test ? "TS 37.141 V18.9.0 表 6.6.2.5.1-1d，注 1" : "TS 37.104 V18.9.0 表 6.6.2.1-1c，注 1";
+  const result = gapObue(Number(gapWidth.value), offset, criterion);
+  const output = byId("gap-obue-result");
+  const detail = byId("gap-obue-detail");
+  if (!result) {
+    output.textContent = "当前中心频率缺少可用的双边限值";
+    detail.textContent = "";
+    return;
+  }
+  output.textContent = result.limit.toFixed(2) + " dBm · 测量带宽 " + bandwidthLabel(result.bandwidth);
+  detail.textContent = "测量中心 " + (gapLeft + offset).toFixed(3) + " MHz · 近侧 " + result.nearLevel.toFixed(2) +
+    " dBm · 远侧 " + bandwidthLabel(result.farBandwidth) + " 换算后 " + result.farLevel.toFixed(2) + " dBm";
+}
+
+function renderGap() {
+  const width = Number(gapWidth.value);
+  byId("gap-edges").textContent = gapLeft + "–" + (gapLeft + width) + " MHz";
+  const previous = caclrOffset.value;
+  const offsets = caclrOffsets(width);
+  caclrOffset.replaceChildren(...offsets.map(offset => new Option(String(offset), String(offset))));
+  caclrOffset.disabled = offsets.length === 0;
+  if (offsets.includes(Number(previous))) caclrOffset.value = previous;
+  renderCaclr();
+  renderGapObue();
+}
+
+gapWidth.addEventListener("change", () => {
+  renderGap();
+  renderTraceComparison();
+});
+byId("trace-target").addEventListener("change", renderTraceComparison);
+byId("obue-criterion").addEventListener("change", () => {
+  renderGapObue();
+  renderSpurious();
+  renderTraceComparison();
+});
+for (const id of ["caclr-offset", "caclr-side", "caclr-nr", "caclr-lte", "caclr-leak"]) byId(id).addEventListener("input", renderCaclr);
+byId("gap-obue-offset").addEventListener("input", renderGapObue);
+renderGap();
+new ResizeObserver(render).observe(canvas);
+render();
+</script>
+</body>
+</html>

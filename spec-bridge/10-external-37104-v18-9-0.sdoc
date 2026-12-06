@@ -1,0 +1,20 @@
+[DOCUMENT]
+TITLE: TS 37.104 V18.9.0 | 外部最低要求
+UID: DOC-37104-1890
+VERSION: 18.9.0
+
+[GRAMMAR]
+IMPORT_FROM_FILE: aclr.sgra
+
+[REQUIREMENT]
+UID: EXT-37104-1890-PAIRED-LOW-05
+SOURCE: 3GPP TS 37.104 V18.9.0，ETSI TS 137 104 V18.9.0
+SERIES_ID: ACLR-PAIRED-LOW-SQUARE-05-MIN
+LOCATOR: §6.6.4.1，表 6.6.4.1-1，注 1
+STATUS: 示例已核对
+TITLE: E-UTRA 配对频谱，低端第一邻道的最低要求
+STATEMENT: >>>
+本示例取 5 MHz E-UTRA 载波的低端分支。假设邻道为同带宽 E-UTRA，邻道中心在基站 RF 带宽下边界再向外偏移 0.5 × BWChannel，使用 BWConfig 方形滤波器。相对 ACLR 最低要求为高于 45 dB。设备类别相关的绝对限值另见同条款正文。
+
+`ETSI TS 137 104 V18.9.0，第 83 页 <https://www.etsi.org/deliver/etsi_ts/137100_137199/137104/18.09.00_60/ts_137104v180900p.pdf#page=84>`_
+<<<

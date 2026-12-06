@@ -1,0 +1,58 @@
+[DOCUMENT]
+TITLE: ETSI EN 301 908-18 V17.1.1 | ACLR 对照来源
+UID: DOC-EN30190818-1711
+VERSION: 17.1.1
+
+[GRAMMAR]
+IMPORT_FROM_FILE: aclr.sgra
+
+[REQUIREMENT]
+UID: EXT-EN30190818-1711-PAIRED-LOW-05
+SOURCE: ETSI EN 301 908-18 V17.1.1，Release 17
+SERIES_ID: ACLR-PAIRED-LOW-SQUARE-05-EN
+LOCATOR: §4.2.3.2.1，表 4.2.3.2.1-1，§5.3.2
+STATUS: 示例已核对
+TITLE: EN 的 E-UTRA 配对频谱低端第一邻道 ACLR
+STATEMENT: >>>
+取 5 MHz E-UTRA 低端载波。邻道假设同带宽 E-UTRA，测量中心位于 RF 带宽下边界外 0.5 × BWChannel，用 BWConfig 方形滤波器。表内相对判据为高于 44.2 dB。Wide Area BS 对应的绝对备选限值为 −15 dBm/MHz。
+
+`EN 相对限值表，第 45 页 <https://www.etsi.org/deliver/etsi_en/301900_301999/30190818/17.01.01_60/en_30190818v170101p.pdf#page=45>`_
+
+`EN 测试方法 §5.3.2，第 70 页 <https://www.etsi.org/deliver/etsi_en/301900_301999/30190818/17.01.01_60/en_30190818v170101p.pdf#page=70>`_
+
+EN 的该测试方法引用参考文献 [1] 的 V17.14.0 版 ETSI TS 137 141，用于适用配置、连接及测试条件等具体引用。
+
+`EN 参考文献 [1] <https://www.etsi.org/deliver/etsi_en/301900_301999/30190818/17.01.01_60/en_30190818v170101p.pdf#page=11>`_
+
+`被引用的 ETSI TS 137 141 V17.14.0 <https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/17.14.00_60/ts_137141v171400p.pdf>`_
+<<<
+
+[REQUIREMENT]
+UID: EXT-EN30190818-1711-UNPAIRED-LOW-SQUARE-03
+SOURCE: ETSI EN 301 908-18 V17.1.1，Release 17
+SERIES_ID: ACLR-UNPAIRED-LOW-SQUARE-03-EN
+LOCATOR: §4.2.3.2.1，表 4.2.3.2.1-2，§5.3.2
+STATUS: 示例已核对
+TITLE: EN 的 E-UTRA 非成对同步频谱低端第一邻道 ACLR
+STATEMENT: >>>
+取非成对同步运行的 3 MHz E-UTRA 低端载波。反映同带宽 E-UTRA 邻道的方形 BWConfig 测量点位于 RF 带宽下边界外 1.5 MHz，相对判据为高于 44.2 dB。Wide Area BS 适用的绝对备选限值为 −15 dBm/MHz。
+
+`EN 表 4.2.3.2.1-2 <https://www.etsi.org/deliver/etsi_en/301900_301999/30190818/17.01.01_60/en_30190818v170101p.pdf#page=45>`_
+
+`EN 测试方法 §5.3.2 <https://www.etsi.org/deliver/etsi_en/301900_301999/30190818/17.01.01_60/en_30190818v170101p.pdf#page=70>`_
+
+`EN 测试方法引用的 ETSI TS 137 141 V17.14.0 <https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/17.14.00_60/ts_137141v171400p.pdf>`_
+<<<
+
+[REQUIREMENT]
+UID: EXT-EN30190818-1711-NR-OUTER-20
+SOURCE: ETSI EN 301 908-18 V17.1.1，Release 17
+SERIES_ID: ACLR-NR-OUTER-20-EN
+LOCATOR: §4.2.3.2.6，表 4.2.3.2.6-1，表 4.2.3.2.6-2，§5.3.2
+STATUS: 示例已核对
+TITLE: EN 的 n1 20 MHz NR 外侧第二 E-UTRA 邻道
+STATEMENT: >>>
+同侧最外 20 MHz NR 载波的第二 5 MHz E-UTRA 邻道测量中心偏移为 17.5 MHz，采用 4.5 MHz 方形滤波。相对 ACLR 须高于 44.2 dB，或满足绝对限值。Wide Area BS 绝对备选限值为 −15 dBm/MHz。
+
+`EN 相对表 <https://www.etsi.org/deliver/etsi_en/301900_301999/30190818/17.01.01_60/en_30190818v170101p.pdf#page=48>`_ · `EN 绝对表 <https://www.etsi.org/deliver/etsi_en/301900_301999/30190818/17.01.01_60/en_30190818v170101p.pdf#page=49>`_
+<<<

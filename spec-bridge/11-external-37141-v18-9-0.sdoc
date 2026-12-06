@@ -1,0 +1,62 @@
+[DOCUMENT]
+TITLE: TS 37.141 V18.9.0 | 外部测试判据
+UID: DOC-37141-1890
+VERSION: 18.9.0
+
+[GRAMMAR]
+IMPORT_FROM_FILE: aclr.sgra
+
+[REQUIREMENT]
+UID: EXT-37141-1890-PAIRED-LOW-05
+SOURCE: 3GPP TS 37.141 V18.9.0，ETSI TS 137 141 V18.9.0
+SERIES_ID: ACLR-PAIRED-LOW-SQUARE-05-TEST
+LOCATOR: §6.6.4.4 – §6.6.4.5.1，表 6.6.4.5.1-1，注 1
+STATUS: 示例已核对
+TITLE: E-UTRA 配对频谱，低端第一邻道的测试判据
+STATEMENT: >>>
+取 5 MHz E-UTRA 低端载波。同带宽 E-UTRA 邻道，测量中心位于基站 RF 带宽下边界外 0.5 × BWChannel，使用 BWConfig 方形滤波器。表内相对 ACLR 测试判据为高于 44.2 dB。测量步骤见 §6.6.4.4，绝对限值适用条件见 §6.6.4.5.1 正文。
+
+`ETSI TS 137 141 V18.9.0，第 181 页 <https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/18.09.00_60/ts_137141v180900p.pdf#page=182>`_
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: EXT-37104-1890-PAIRED-LOW-05
+
+[REQUIREMENT]
+UID: EXT-37141-1890-PAIRED-LOW-15
+SOURCE: 3GPP TS 37.141 V18.9.0，ETSI TS 137 141 V18.9.0
+SERIES_ID: ACLR-PAIRED-LOW-SQUARE-15-TEST
+LOCATOR: §6.6.4.4 – §6.6.4.5.1，表 6.6.4.5.1-1，注 1
+STATUS: 示例已核对
+TITLE: E-UTRA 配对频谱，低端第二邻道的测试判据
+STATEMENT: >>>
+取 5 MHz E-UTRA 低端载波。同带宽 E-UTRA 邻道，测量中心位于基站 RF 带宽下边界外 1.5 × BWChannel，使用 BWConfig 方形滤波器。表内相对 ACLR 测试判据为高于 44.2 dB。
+
+`ETSI TS 137 141 V18.9.0，第 181 页 <https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/18.09.00_60/ts_137141v180900p.pdf#page=182>`_
+<<<
+
+[REQUIREMENT]
+UID: EXT-37141-1890-UNPAIRED-LOW-SQUARE
+SOURCE: 3GPP TS 37.141 V18.9.0，ETSI TS 137 141 V18.9.0
+SERIES_ID: ACLR-UNPAIRED-LOW-SQUARE-05-TEST
+LOCATOR: §6.6.4.5.1，表 6.6.4.5.1-2，注 1 和注 2
+STATUS: 示例已核对
+TITLE: E-UTRA 非配对同步频谱，当前版本测试判据及复核证据
+STATEMENT: >>>
+取 3 MHz E-UTRA 低端载波。该表保留同带宽 E-UTRA 邻道、RF 带宽下边界外 0.5 × BWChannel、BWConfig 方形滤波器的分支，表内相对判据为高于 44.2 dB。与 V18.8.0 对照，旧样本引用的 1.28 Mcps UTRA、0.8 MHz、RRC 条目在本版此表中已移除，注 2 标为 Void。
+
+`ETSI TS 137 141 V18.9.0，第 181 页 <https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/18.09.00_60/ts_137141v180900p.pdf#page=182>`_
+<<<
+
+[REQUIREMENT]
+UID: EXT-37141-1890-NR-OUTER-20
+SOURCE: 3GPP TS 37.141 V18.9.0，ETSI TS 137 141 V18.9.0
+SERIES_ID: ACLR-NR-OUTER-20-TEST
+LOCATOR: §6.6.4.5.6，表 6.6.4.5.6-1，表 6.6.4.5.6-2
+STATUS: 示例已核对
+TITLE: n1 20 MHz NR 载波的外侧第二 E-UTRA 邻道
+STATEMENT: >>>
+取 15 kHz SCS 的 20 MHz NR 发射载波。假设 5 MHz E-UTRA 第二邻道时，测量中心距同侧最外 NR 载波中心 17.5 MHz，邻道用 4.5 MHz 方形滤波。相对 ACLR 须高于 44.2 dB，或满足绝对限值。Wide Area A 为 −13 dBm/MHz，B 为 −15 dBm/MHz。
+
+`TS 37.141 外侧相对与绝对表 <https://www.etsi.org/deliver/etsi_ts/137100_137199/137141/18.09.00_60/ts_137141v180900p.pdf#page=186>`_
+<<<

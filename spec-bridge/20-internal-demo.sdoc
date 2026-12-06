@@ -1,0 +1,57 @@
+[DOCUMENT]
+TITLE: 虚构内部规范 DEMO-RF | ACLR 要求
+UID: DOC-DEMO-RF
+VERSION: 0.1-demo
+
+[GRAMMAR]
+IMPORT_FROM_FILE: aclr.sgra
+
+[REQUIREMENT]
+UID: INT-ACLR-001
+SOURCE: 虚构内部规范 DEMO-RF 0.1-demo
+LOCATOR: DEMO-RF §1
+STATUS: 示例已核对
+TITLE: 低端第一邻道的内部阈值样本
+STATEMENT: >>>
+在 [LINK: EXT-37141-1890-PAIRED-LOW-05] 的配对频谱、低端第一邻道和测量方法条件下，虚构内部相对 ACLR 阈值为 ≥ 46.0 dB。
+<<<
+
+[REQUIREMENT]
+UID: INT-ACLR-002
+SOURCE: 虚构内部规范 DEMO-RF 0.1-demo
+LOCATOR: DEMO-RF §2
+STATUS: 示例已核对
+TITLE: 对低端两个邻道分别留存测试结果
+STATEMENT: >>>
+在 5 MHz E-UTRA 配对频谱样本中，内部报告分别保存低端第一和第二邻道的测量值及测量配置。每个测量点沿用其外部测试方法。该要求用于演示一条内部要求如何覆盖两个外部测试点。
+<<<
+
+[REQUIREMENT]
+UID: INT-ACLR-003
+SOURCE: 虚构内部规范 DEMO-RF 0.1-demo
+LOCATOR: DEMO-RF §3
+STATUS: 示例已核对
+TITLE: 内部试验记录附带迹线文件校验值
+STATEMENT: >>>
+虚构实验室流程要求在内部记录里附带迹线文件的 SHA-256。映射结论限定于本轮列出的 ACLR 性能与测试条款。
+<<<
+
+[REQUIREMENT]
+UID: INT-ACLR-004
+SOURCE: 虚构内部规范 DEMO-RF 0.1-demo
+LOCATOR: DEMO-RF §4
+STATUS: 示例已核对
+TITLE: 旧版 UTRA 邻道场景的内部监控要求
+STATEMENT: >>>
+虚构内部流程沿用 V18.8.0 的 1.28 Mcps UTRA、0.8 MHz、RRC 测量场景用于观察趋势。标准版本更新后，监控用途和外部符合性须分别复核。
+<<<
+
+[REQUIREMENT]
+UID: INT-ACLR-005
+SOURCE: 虚构内部规范 DEMO-RF 0.1-demo
+LOCATOR: DEMO-RF §5
+STATUS: 待映射
+TITLE: 特定配置的 CACLR 附加记录
+STATEMENT: >>>
+虚构内部附加记录与非连续频谱中的 CACLR 有关。候选外部条款仍待核查。
+<<<

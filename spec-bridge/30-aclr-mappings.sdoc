@@ -1,0 +1,116 @@
+[DOCUMENT]
+TITLE: ACLR | 内外部规范映射
+UID: DOC-ACLR-MAPPINGS
+
+[GRAMMAR]
+IMPORT_FROM_FILE: aclr.sgra
+
+[REQUIREMENT]
+UID: MAP-ACLR-01
+STATUS: 示例已核对
+TITLE: 一对一 · 内部相对阈值更严
+STATEMENT: >>>
+在两端共同的 5 MHz E-UTRA 配对频谱与低端第一邻道条件下，测试判据和内部阈值分别来自两端要求。示例只比较相对 ACLR 分支。测量方法或适用条件变化时须重新核查可比性。
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: EXT-37141-1890-PAIRED-LOW-05
+- TYPE: Child
+  VALUE: INT-ACLR-001
+
+[REQUIREMENT]
+UID: MAP-ACLR-02
+STATUS: 示例已核对
+TITLE: 一对多 · 两个测量点分别追溯
+STATEMENT: >>>
+一条内部记录要求对应同一表中两个独立的外部测量点。两个测量点保留各自的频偏和证据定位。
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: EXT-37141-1890-PAIRED-LOW-05
+- TYPE: Parent
+  VALUE: EXT-37141-1890-PAIRED-LOW-15
+- TYPE: Child
+  VALUE: INT-ACLR-002
+
+[REQUIREMENT]
+UID: MAP-ACLR-03
+STATUS: 确认无对应
+TITLE: 内部独有 · 迹线文件校验值
+STATEMENT: >>>
+在本轮列出的外部 ACLR 条款与样本范围内，已确认该记录管理要求没有对应项。
+<<<
+RELATIONS:
+- TYPE: Child
+  VALUE: INT-ACLR-003
+
+[REQUIREMENT]
+UID: MAP-ACLR-04
+STATUS: 需复核
+TITLE: 版本变更 · 旧版 UTRA 邻道映射
+STATEMENT: >>>
+原映射仍指向归档的 V18.8.0 证据。V18.9.0 的表格变化见 [LINK: EXT-37141-1890-UNPAIRED-LOW-SQUARE]。CR 1105（R4-2600610，RAN#111 通过文件 RP-260467 纳入 V18.9.0）移除了同步非配对频谱 ACLR 表的 UTRA TDD 邻道条目。旧版的 RRC 测量与新版保留的方形滤波测量条件不同，当前没有建立新的等价映射。
+
+`CR 1105 原稿 <https://www.3gpp.org/ftp/tsg_ran/WG4_Radio/TSGR4_118/Docs/R4-2600610.zip>`_
+
+`RAN#111 批准材料 RP-260467 <https://www.3gpp.org/ftp/tsg_ran/TSG_RAN/TSGR_111/Docs/RP-260467.zip>`_
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: EXT-37141-1880-UNPAIRED-LOW-RRC08
+- TYPE: Child
+  VALUE: INT-ACLR-004
+
+[REQUIREMENT]
+UID: MAP-ACLR-05
+STATUS: 待映射
+TITLE: 外部候选待查 · CACLR 附加记录
+STATEMENT: >>>
+此项保留为待映射，等核对适用条件后再确定外部关系。
+<<<
+RELATIONS:
+- TYPE: Child
+  VALUE: INT-ACLR-005
+
+[REQUIREMENT]
+UID: MAP-ACLR-EN-01
+STATUS: 示例已核对
+TITLE: ETSI EN 与 3GPP TS · E-UTRA 相对判据对照
+STATEMENT: >>>
+在 5 MHz E-UTRA 配对频谱低端第一邻道这一测试点，两份来源的相对判据同为高于 44.2 dB，并采用同带宽 E-UTRA 邻道、0.5 × BWChannel 频偏和 BWConfig 方形滤波器。
+
+绝对分支有独立适用条件。EN 对 Wide Area BS 的数值为 −15 dBm/MHz。TS 37.141 V18.9.0 分列 Category A 的 −13 dBm/MHz 和 Category B 的 −15 dBm/MHz。EN 测试配置引用的是 V17.14.0；此处与 V18.9.0 比较单个测量点，保留各自的程序和版本。
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: EXT-EN30190818-1711-PAIRED-LOW-05
+- TYPE: Parent
+  VALUE: EXT-37141-1890-PAIRED-LOW-05
+
+[REQUIREMENT]
+UID: MAP-ACLR-EN-02
+STATUS: 示例已核对
+TITLE: ETSI EN 与 3GPP TS · E-UTRA 非成对同步外侧判据
+STATEMENT: >>>
+对照非成对同步运行的 3 MHz E-UTRA 低端第一邻道。两份源表均采用 RF 下边界外 1.5 MHz、同带宽 E-UTRA 邻道与 BWConfig 方形滤波，相对判据同为高于 44.2 dB。
+
+Wide Area 的绝对分支及方法版本依各自来源。EN 使用 −15 dBm/MHz 并引用 V17.14.0 的配置，TS 37.141 V18.9.0 分列 Category A 的 −13 dBm/MHz 与 Category B 的 −15 dBm/MHz。[LINK: MAP-ACLR-04] 记录历史 UTRA RRC 测量的版本变化。
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: EXT-EN30190818-1711-UNPAIRED-LOW-SQUARE-03
+- TYPE: Parent
+  VALUE: EXT-37141-1890-UNPAIRED-LOW-SQUARE
+
+[REQUIREMENT]
+UID: MAP-ACLR-EN-03
+STATUS: 示例已核对
+TITLE: ETSI EN 与 3GPP TS · NR 外侧第二 E-UTRA 邻道
+STATEMENT: >>>
+两份来源对 n1 20 MHz NR 的外侧第二 5 MHz E-UTRA 邻道使用相同频率偏移、滤波器带宽和相对 ACLR 门槛。3GPP Wide Area A 的绝对限值为 −13 dBm/MHz，EN 的 Wide Area 限值为 −15 dBm/MHz。测量条件按各标准的方法分别核对。
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: EXT-EN30190818-1711-NR-OUTER-20
+- TYPE: Parent
+  VALUE: EXT-37141-1890-NR-OUTER-20
